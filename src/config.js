@@ -22,8 +22,10 @@ export const OMDB_KEY = import.meta.env.VITE_OMDB_KEY;
 export const omdbUrl = (params) =>
 	`${OMDB_URL}?${new URLSearchParams({ apikey: OMDB_KEY, ...params })}`;
 
-// OMDb risponde 200 anche quando non trova nulla: l'errore è nel campo Response
-export const checkOmdb = (data) => {
+// OMDb risponde 200 anche quando non trova nulla: l'errore è nel campo Response.
+// Riceve la response come checkTmdb, così si possono passare entrambe a useFetch
+export const checkOmdb = async (response) => {
+	const data = await response.json();
 	if (data.Response === 'False') throw new Error(data.Error);
 	return data;
 };

@@ -1,103 +1,67 @@
-import { Component } from 'react';
+import { useState } from 'react';
 import { COMMENTS_URL, TOKEN, authHeaders } from '../config';
+import { useFetch } from '../hooks/useFetch';
 import CommentList from './CommentList';
 import AddComment from './AddComment';
 import Loading from './Loading';
 import ErrorAlert from './ErrorAlert';
 
-class CommentArea extends Component {
-	state = {
-		comments: [],
-		isLoading: false,
-		fetchError: null,
-	};
+// Fuori dal componente: useFetch lo usa come dipendenza, deve restare lo stesso oggetto
+const headers = authHeaders();
 
-	controller = null; // Per annullare la richiesta se il component viene smontato
-
-	// GET: recensioni del film aperto nella modale
-	getComments = async () => {
-		this.controller?.abort();
-		this.controller = new AbortController();
-		const { signal } = this.controller;
-
-		this.setState({ isLoading: true, fetchError: null });
-
-		try {
-			const response = await fetch(COMMENTS_URL + this.props.elementId, {
-				headers: authHeaders(),
-				signal,
-			});
-			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			this.setState({ comments: await response.json() });
-		} catch (err) {
-			if (err.name !== 'AbortError')
-				this.setState({ fetchError: err.message });
-		} finally {
-			if (!signal.aborted) this.setState({ isLoading: false });
-		}
-	};
+// Recensioni di un film. Props: elementId (l'imdbID del film)
+const CommentArea = ({ elementId }) => {
+	// GET: recensioni del film (niente richiesta se manca il token)
+	const {
+		data,
+		setData,
+		isLoading,
+		fetchError,
+	} = useFetch(TOKEN ? COMMENTS_URL + elementId : null, { headers });
+	const comments = data ?? [];
+	const [deleteError, setDeleteError] = useState(null);
 
 	// Dopo una POST riuscita aggiungo la recensione senza mutare lo stato
-	addComment = (newComment) => {
-		this.setState((prevState) => ({
-			comments: [...prevState.comments, newComment],
-		}));
+	const addComment = (newComment) => {
+		setData((prev) => [...prev, newComment]);
 	};
 
 	// EXTRA - DELETE: elimina una recensione
-	deleteComment = async (commentId) => {
-		this.setState({ fetchError: null });
+	const deleteComment = async (commentId) => {
+		setDeleteError(null);
 		try {
 			const response = await fetch(COMMENTS_URL + commentId, {
 				method: 'DELETE',
-				headers: authHeaders(),
+				headers,
 			});
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
-			this.setState((prevState) => ({
-				comments: prevState.comments.filter((c) => c._id !== commentId),
-			}));
+			setData((prev) => prev.filter((c) => c._id !== commentId));
 		} catch (err) {
-			this.setState({
-				fetchError: `Cancellazione non riuscita: ${err.message}`,
-			});
+			setDeleteError(`Cancellazione non riuscita: ${err.message}`);
 		}
 	};
 
-	componentDidMount() {
-		this.getComments();
-	}
-
-	componentWillUnmount() {
-		this.controller?.abort();
-	}
-
-	render() {
-		const { comments, isLoading, fetchError } = this.state;
-
-		if (!TOKEN) {
-			return (
-				<ErrorAlert message='manca VITE_API_TOKEN nel file .env (poi riavvia npm run dev)' />
-			);
-		}
-
+	if (!TOKEN) {
 		return (
-			<div>
-				<h6>Recensioni</h6>
-				{isLoading && <Loading />}
-				{fetchError && <ErrorAlert message={fetchError} />}
-				{!isLoading && !fetchError && comments.length === 0 && (
-					<p className='small text-secondary'>
-						Nessuna recensione: scrivi la prima!
-					</p>
-				)}
-				<CommentList
-					comments={comments}
-					onDelete={this.deleteComment}
-				/>
-				<AddComment elementId={this.props.elementId} onAdded={this.addComment} />
-			</div>
+			<ErrorAlert message='manca VITE_API_TOKEN nel file .env (poi riavvia npm run dev)' />
 		);
 	}
-}
+
+	const error = fetchError ?? deleteError;
+
+	return (
+		<div>
+			<h6>Recensioni</h6>
+			{isLoading && <Loading />}
+			{error && <ErrorAlert message={error} />}
+			{!isLoading && !error && comments.length === 0 && (
+				<p className='small text-secondary'>Nessuna recensione: scrivi la prima!</p>
+			)}
+			<CommentList comments={comments} onDelete={deleteComment} />
+			{/* key: cambiando film il modulo riparte vuoto */}
+			<AddComment key={elementId} elementId={elementId} onAdded={addComment} />
+		</div>
+	);
+};
 
 export default CommentArea;

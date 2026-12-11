@@ -51,13 +51,12 @@ main {
 	transform: scale(1.05);
 }
 
-/* Modalità bambini: la classe kids-mode sul body la mette App (pulsante KIDS) */
+/* Modalità bambini: la classe kids-mode sul body la mette Layout (pagina /kids o profilo bambini) */
 body.kids-mode {
 	background-color: #10375c;
 }
 
-.kids-mode .netflix-nav,
-.kids-mode .modal-content {
+.kids-mode .netflix-nav {
 	background-color: #1d5b8f;
 }
 

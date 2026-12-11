@@ -1,4 +1,5 @@
 import { Col, Row } from 'react-bootstrap';
+import { Link, useLocation } from 'react-router';
 
 // Colonne per ogni vista (xs telefono ... lg desktop). Bootstrap arriva
 // al massimo a 6 colonne per riga (row-cols-6), per questo small = 6.
@@ -8,9 +9,12 @@ const columns = {
 };
 
 // Disegna le locandine ricevute: lo usano Gallery (film da OMDb) e My List
-// (film salvati). Props: movies, view ('large'/'small'), onSelect (clic → dettagli),
+// (film salvati). Ogni locandina è un Link alla pagina del film.
+// Props: movies, view ('large'/'small'),
 // oneRow (true = tanti film quante colonne su desktop, così resta una riga sola)
-const MovieRow = ({ movies, view, onSelect, oneRow = false }) => {
+const MovieRow = ({ movies, view, oneRow = false }) => {
+	// state: la pagina del film sa da dove arrivo (es. '/kids' → colori bambini)
+	const { pathname } = useLocation();
 	const cols = columns[view];
 	const shown = oneRow ? movies.slice(0, cols.lg) : movies;
 
@@ -18,13 +22,13 @@ const MovieRow = ({ movies, view, onSelect, oneRow = false }) => {
 		<Row {...cols} className='g-2'>
 			{shown.map((movie) => (
 				<Col key={movie.imdbID}>
-					<img
-						src={movie.Poster}
-						alt={movie.Title}
-						className='poster img-fluid w-100'
-						role='button'
-						onClick={() => onSelect(movie)}
-					/>
+					<Link to={`/movie/${movie.imdbID}`} state={{ from: pathname }}>
+						<img
+							src={movie.Poster}
+							alt={movie.Title}
+							className='poster img-fluid w-100'
+						/>
+					</Link>
 				</Col>
 			))}
 		</Row>
