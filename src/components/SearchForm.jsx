@@ -1,32 +1,40 @@
-import { useState } from 'react';
+import { Component } from 'react';
 import { Form } from 'react-bootstrap';
-import { useNavigate } from 'react-router';
 
-// Campo di ricerca della navbar: all'invio porta alla pagina /search?q=testo.
-// Testo vuoto = torno alla Home
-const SearchForm = () => {
-	const [search, setSearch] = useState('');
-	const navigate = useNavigate();
-
-	const handleSubmit = (e) => {
-		e.preventDefault();
-		const q = search.trim();
-		// URLSearchParams codifica gli spazi e i caratteri speciali del testo
-		navigate(q ? `/search?${new URLSearchParams({ q })}` : '/');
+// Campo di ricerca della navbar. Il testo sta nel suo stato: quando MyNav lo
+// nasconde (modalità bambini) viene smontato e alla ricomparsa riparte vuoto.
+// Props: onSearch (funzione di App che riceve il testo cercato)
+class SearchForm extends Component {
+	state = {
+		search: '',
 	};
 
-	return (
-		<Form onSubmit={handleSubmit}>
-			<Form.Control
-				type='search'
-				size='sm'
-				value={search}
-				onChange={(e) => setSearch(e.target.value)}
-				placeholder='Cerca e premi Invio'
-				aria-label='Cerca un film'
-			/>
-		</Form>
-	);
-};
+	handleChange = (e) => {
+		const { name, value } = e.target;
+		this.setState({ [name]: value });
+	};
+
+	// Invio: passo il testo ad App. Testo vuoto = nascondo i risultati
+	handleSubmit = (e) => {
+		e.preventDefault();
+		this.props.onSearch(this.state.search.trim());
+	};
+
+	render() {
+		return (
+			<Form onSubmit={this.handleSubmit}>
+				<Form.Control
+					type='search'
+					size='sm'
+					name='search'
+					value={this.state.search}
+					onChange={this.handleChange}
+					placeholder='Cerca e premi Invio'
+					aria-label='Cerca un film'
+				/>
+			</Form>
+		);
+	}
+}
 
 export default SearchForm;
